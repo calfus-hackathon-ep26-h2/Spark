@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="nine lives. We look inside the box.">
+  <rect width="1280" height="400" rx="28" fill="#0E0F12"/>
+  <rect x="90" y="336" width="1100" height="2" fill="#FFFFFF" fill-opacity="0.08"/>
+  <ellipse cx="320" cy="339" rx="230" ry="7" fill="#000" fill-opacity="0.45"/>
+  <g fill="#FF5A1F">
+    <rect x="116" y="287" width="96" height="49" rx="3"/><rect x="220" y="287" width="96" height="49" rx="3"/>
+    <rect x="324" y="287" width="96" height="49" rx="3"/><rect x="428" y="287" width="96" height="49" rx="3"/>
+    <rect x="168" y="230" width="96" height="49" rx="3"/><rect x="272" y="230" width="96" height="49" rx="3"/>
+    <rect x="376" y="230" width="96" height="49" rx="3"/>
+    <rect x="220" y="173" width="96" height="49" rx="3"/>
+  </g>
+  <g fill="#0E0F12" fill-opacity="0.3">
+    <rect x="116" y="299" width="96" height="2.4"/><rect x="220" y="299" width="96" height="2.4"/>
+    <rect x="324" y="299" width="96" height="2.4"/><rect x="428" y="299" width="96" height="2.4"/>
+    <rect x="168" y="242" width="96" height="2.4"/><rect x="272" y="242" width="96" height="2.4"/>
+    <rect x="376" y="242" width="96" height="2.4"/><rect x="220" y="185" width="96" height="2.4"/>
+  </g>
+  <g transform="translate(307.14 100.35) scale(0.6486)">
+    <path d="M52 104 A48 48 0 0 1 148 104 Z M81 88 A5 9 0 1 0 91 88 A5 9 0 1 0 81 88 Z M117 88 A5 9 0 1 0 127 88 A5 9 0 1 0 117 88 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+    <polygon points="58.7,89 78,65.9 50.7,41" fill="#FFFFFF"/>
+    <polygon points="141.3,89 122,65.9 149.3,41" fill="#FFFFFF"/>
+    <polygon points="26,106 48,106 28,84 6,84" fill="#FF5A1F"/>
+    <polygon points="174,106 152,106 172,84 194,84" fill="#FF5A1F"/>
+    <rect x="26" y="112" width="148" height="76" rx="4" fill="#FF5A1F"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="600" cy="328" r="5" fill-opacity="0.28"/><circle cx="670" cy="321" r="5" fill-opacity="0.25"/>
+    <circle cx="740" cy="328" r="5" fill-opacity="0.22"/><circle cx="810" cy="321" r="5" fill-opacity="0.19"/>
+    <circle cx="880" cy="328" r="5" fill-opacity="0.16"/><circle cx="950" cy="321" r="5" fill-opacity="0.13"/>
+  </g>
+  <text x="600" y="168" fill="#FFFFFF" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="92" font-weight="700" letter-spacing="-2">nine lives</text>
+  <text x="602" y="224" fill="#B4B7BD" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34">We look inside the box.</text>
+  <text x="602" y="268" fill="#8B8E94" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22">AI agents that catch fake, rogue and hacked IoT devices.</text>
+</svg>
