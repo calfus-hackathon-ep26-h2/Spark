@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try to fool the cat · nine lives</title>
+<meta name="description" content="Pick an attack and watch Nine Lives' four AI agents catch it. A simulation of what Team SPARK is building.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0E0F12; --cream: #FFF8F1; --paper: #FFFFFF; --orange: #EC6636; --yellow: #FFD23F;
+    --muted: #5C5F66; --line: #E4E1DC;
+    --ok-bg: #E7F8EF; --ok: #0B6B3F; --ok-dot: #12B76A;
+    --warn-bg: #FEF4E1; --warn: #8A5A00; --warn-dot: #F5A524;
+    --bad-bg: #FDECEC; --bad: #B42318; --bad-dot: #E5484D;
+    --off-bg: #EDEDEE; --off: #3F4249; --off-dot: #8B8E94;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font-family: var(--sans); line-height: 1.45; }
+  a { color: var(--ink); }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+  header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand b { font-family: var(--mono); font-size: 22px; letter-spacing: -0.02em; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: var(--yellow); }
+  .top .meta { font-size: 14px; color: var(--muted); font-weight: 500; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; padding: 12px 0 28px; }
+  .hero h1 { font-family: var(--mono); font-size: clamp(40px, 7vw, 76px); line-height: 1.02; letter-spacing: -0.03em; margin: 0 0 14px; }
+  .hero h1 .box { background: var(--ink); color: var(--cream); padding: 0 .12em; }
+  .hero p { margin: 0; font-size: 18px; max-width: 620px; }
+  .hero .small { margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .score { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .score span { background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .score strong { font-family: var(--mono); }
+  .cat { width: clamp(150px, 22vw, 240px); height: auto; display: block; }
+  .cat .eyes { display: none; }
+  .cat[data-mood="idle"] .eyes-idle, .cat[data-mood="alert"] .eyes-alert, .cat[data-mood="happy"] .eyes-happy { display: inline; }
+
+  .grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-areas: "attacks agents" "fleet agents" "stream agents"; align-items: start; padding-bottom: 32px; }
+  .a-attacks { grid-area: attacks; } .a-fleet { grid-area: fleet; } .a-stream { grid-area: stream; } .a-agents { grid-area: agents; }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "attacks" "fleet" "agents" "stream"; }
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    .hero .cat { order: -1; width: 120px; }
+  }
+  .card { background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--ink); padding: 20px; }
+  .card h2 { font-family: var(--mono); font-size: 20px; margin: 0 0 14px; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card h2 small { font-family: var(--sans); font-size: 13px; font-weight: 500; color: var(--muted); }
+
+  .attacks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); }
+  .attack { text-align: left; font: inherit; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: 14px; padding: 14px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 6px; box-shadow: 4px 4px 0 var(--ink); transition: transform .12s ease, box-shadow .12s ease; min-height: 44px; }
+  .attack:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+  .attack:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  .attack:disabled { opacity: .45; cursor: not-allowed; }
+  .attack:focus-visible, .btn:focus-visible, .link-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+  .attack .tag { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--orange); }
+  .attack .name { font-family: var(--mono); font-size: 20px; font-weight: 700; }
+  .attack .what { font-size: 14px; color: var(--muted); }
+  .attack .go { margin-top: auto; font-weight: 700; font-size: 14px; }
+  .extra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 14px; }
+  .link-btn { font: inherit; font-size: 14px; font-weight: 600; background: none; border: 0; padding: 10px 0; text-decoration: underline; cursor: pointer; color: var(--ink); min-height: 44px; }
+  .link-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn { font: inherit; font-weight: 700; font-size: 15px; border: 3px solid var(--ink); border-radius: 12px; padding: 10px 18px; cursor: pointer; background: var(--paper); color: var(--ink); min-height: 44px; }
+  .btn.primary { background: var(--ink); color: var(--cream); }
+  .btn.orange { background: var(--orange); color: var(--ink); }
+
+  .fleet { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); }
+  .tile { border: 2px solid var(--ink); border-radius: 12px; padding: 10px; background: var(--cream); display: flex; flex-direction: column; gap: 6px; transition: box-shadow .2s ease, background .2s ease; }
+  .tile.hot { box-shadow: 0 0 0 4px var(--orange); }
+  .tile.gone { opacity: .35; }
+  .tile .id { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+  .tile .t { font-family: var(--mono); font-weight: 700; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .tile .note { font-size: 12px; color: var(--muted); min-height: 1.2em; }
+  .pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .s-trusted { background: var(--ok-bg); color: var(--ok); }
+  .s-review, .s-warm { background: var(--warn-bg); color: var(--warn); }
+  .s-incident, .s-unknown { background: var(--bad-bg); color: var(--bad); }
+  .s-blocked, .s-quarantined { background: var(--off-bg); color: var(--off); }
+
+  .stream { font-family: var(--mono); font-size: 13px; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; min-height: 9.5em; }
+  .stream li { display: flex; gap: 10px; justify-content: space-between; padding: 4px 8px; border-radius: 8px; background: var(--cream); }
+  .stream li.bad { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+  .stream li .src { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .timer { font-family: var(--mono); font-size: 14px; font-weight: 700; background: var(--cream); border: 2px solid var(--ink); border-radius: 10px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+  .agents { display: grid; gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
+  .agent { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; border: 2px solid var(--line); border-radius: 14px; padding: 10px; transition: border-color .2s ease, background .2s ease; }
+  .agent .ic { width: 52px; height: 52px; border-radius: 14px; background: var(--ink); display: flex; align-items: center; justify-content: center; transition: background .2s ease; }
+  .agent .ic svg { width: 30px; height: 30px; }
+  .agent .nm { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .agent .st { font-size: 14px; color: var(--muted); }
+  .agent .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off-dot); }
+  .agent.working { border-color: var(--orange); background: #FFF3EC; }
+  .agent.working .ic { background: var(--orange); }
+  .agent.working .dot { background: var(--orange); animation: breathe 1.2s ease-in-out infinite; }
+  .agent.done .dot { background: var(--ok-dot); }
+  .agent.wait { border-color: var(--warn-dot); background: var(--warn-bg); }
+  .agent.wait .dot { background: var(--warn-dot); }
+  @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .rules span { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--ink); color: var(--cream); }
+
+  .panel { border: 3px solid var(--ink); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .panel[hidden] { display: none; }
+  .alert { background: var(--yellow); }
+  .alert .from { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .alert h3 { margin: 0 0 6px; font-size: 18px; }
+  .alert p { margin: 0; }
+  .approve { background: var(--warn-bg); }
+  .approve h3 { margin: 0 0 6px; font-size: 18px; }
+  .approve p { margin: 0 0 12px; font-size: 15px; }
+  .approve .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .approve .meta { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .result { background: var(--ink); color: var(--cream); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .result b { font-family: var(--mono); font-size: 22px; }
+  .result span { font-size: 14px; opacity: .85; }
+
+  .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .log li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; font-size: 14px; }
+  .log time { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
+  .log .who { font-weight: 700; }
+  .log li.attack-line .who { color: var(--bad); }
+  .log li.empty { display: block; color: var(--muted); font-size: 14px; }
+
+  footer { border-top: 3px solid var(--ink); padding: 24px 0 40px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  footer p { margin: 0; font-size: 14px; color: var(--muted); max-width: 640px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+  a.btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#" aria-label="nine lives">
+      <svg viewBox="-2 33 204 163" width="54" height="43" aria-hidden="true">
+        <path d="M52 104 A48 48 0 0 1 148 104 Z" fill="#0E0F12"/>
+        <polygon points="58.7,89 78,65.9 50.7,41" fill="#0E0F12"/><polygon points="141.3,89 122,65.9 149.3,41" fill="#0E0F12"/>
+        <ellipse cx="82" cy="88" rx="5" ry="9" fill="#FFF8F1"/><ellipse cx="118" cy="88" rx="5" ry="9" fill="#FFF8F1"/>
+        <polygon points="26,106 48,106 28,84 6,84" fill="#EC6636"/><polygon points="174,106 152,106 172,84 194,84" fill="#EC6636"/>
+        <rect x="26" y="112" width="148" height="76" rx="4" fill="#EC6636"/>
+      </svg>
+      <b>nine lives</b>
+      <span class="chip">Simulation</span>
+    </a>
+    <span class="meta">Team SPARK · Schrödinger's Sprint</span>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Try to <span class="box">fool</span> the cat.</h1>
+      <p>Pick an attack. Watch four AI agents catch it.</p>
+      <p class="small">A sped-up simulation. No real devices involved.</p>
+      <div class="score" aria-live="polite">
+        <span>Attacks launched: <strong id="launched">0</strong></span>
+        <span>Times the cat was fooled: <strong>0</strong></span>
+      </div>
+    </div>
+    <svg class="cat" id="cat" data-mood="idle" viewBox="-2 20 204 176" role="img" aria-label="The Nine Lives cat, peeking out of its box">
+      <path d="M52 104 A48 48 0 0 1 148 104 Z" fill="#0E0F12"/>
+      <polygon points="58.7,89 78,65.9 50.7,41" fill="#0E0F12"/><polygon points="141.3,89 122,65.9 149.3,41" fill="#0E0F12"/>
+      <g class="eyes eyes-idle"><ellipse cx="82" cy="88" rx="5" ry="9" fill="#FFF8F1"/><ellipse cx="118" cy="88" rx="5" ry="9" fill="#FFF8F1"/></g>
+      <g class="eyes eyes-alert"><ellipse cx="86" cy="86" rx="6.5" ry="10" fill="#FFD23F"/><ellipse cx="122" cy="86" rx="6.5" ry="10" fill="#FFD23F"/>
+        <ellipse cx="87" cy="86" rx="2" ry="8" fill="#0E0F12"/><ellipse cx="123" cy="86" rx="2" ry="8" fill="#0E0F12"/></g>
+      <g class="eyes eyes-happy" fill="none" stroke="#FFF8F1" stroke-width="5" stroke-linecap="round"><path d="M74 92 Q82 80 90 92"/><path d="M110 92 Q118 80 126 92"/></g>
+      <polygon points="26,106 48,106 28,84 6,84" fill="#EC6636"/><polygon points="174,106 152,106 172,84 194,84" fill="#EC6636"/>
+      <rect x="26" y="112" width="148" height="76" rx="4" fill="#EC6636"/>
+    </svg>
+  </section>
+
+  <main class="grid">
+    <section class="card a-attacks" aria-labelledby="h-attacks">
+      <h2 id="h-attacks">Pick an attack</h2>
+      <div class="attacks">
+        <button class="attack" data-run="liar" type="button">
+          <span class="tag">Villain 1</span><span class="name">The Liar</span>
+          <span class="what">Fake Fridge 7. Report a calm 4.2°C.</span>
+          <span class="go">Launch →</span>
+        </button>
+        <button class="attack" data-run="stranger" type="button">
+          <span class="tag">Villain 2</span><span class="name">The Stranger</span>
+          <span class="what">Sneak onto the network. Listen in.</span>
+          <span class="go">Launch →</span>
+        </button>
+        <button class="attack" data-run="insider" type="button">
+          <span class="tag">Villain 3</span><span class="name">The Insider</span>
+          <span class="what">Hack Fridge 3. Flood the network.</span>
+          <span class="go">Launch →</span>
+        </button>
+      </div>
+      <div class="extra">
+        <button class="link-btn" data-run="door" type="button">Or just leave Fridge 2's door open</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+      </div>
+    </section>
+
+    <section class="card a-fleet" aria-labelledby="h-fleet" id="fleet-card">
+      <h2 id="h-fleet">The fleet <small>Safe at 2–8°C</small></h2>
+      <div class="fleet" id="fleet"></div>
+    </section>
+
+    <section class="card a-stream" aria-labelledby="h-stream">
+      <h2 id="h-stream">Live messages</h2>
+      <ul class="stream" id="stream" aria-hidden="true"></ul>
+    </section>
+
+    <section class="card a-agents" aria-labelledby="h-agents">
+      <h2 id="h-agents">The four agents <span class="timer" id="timer" aria-hidden="true">0.0 s</span></h2>
+      <ul class="agents" id="agents"></ul>
+      <div class="panel approve" id="approve" hidden>
+        <h3 id="approve-title">Quarantine Fridge 3?</h3>
+        <p id="approve-why">It's hacked and flooding the network. It's a trusted device, so you decide.</p>
+        <div class="row">
+          <button class="btn orange" id="approve-yes" type="button">Approve</button>
+          <button class="btn" id="approve-no" type="button">Reject</button>
+        </div>
+        <p class="meta">No answer in 2 minutes means no action.</p>
+      </div>
+      <div class="panel alert" id="alert" hidden aria-live="polite">
+        <div class="from">
+          <svg viewBox="-2 33 204 163" width="28" height="22" aria-hidden="true"><path d="M52 104 A48 48 0 0 1 148 104 Z" fill="#0E0F12"/><polygon points="58.7,89 78,65.9 50.7,41" fill="#0E0F12"/><polygon points="141.3,89 122,65.9 149.3,41" fill="#0E0F12"/><ellipse cx="82" cy="88" rx="5" ry="9" fill="#FFD23F"/><ellipse cx="118" cy="88" rx="5" ry="9" fill="#FFD23F"/><rect x="26" y="112" width="148" height="76" rx="4" fill="#EC6636"/></svg>
+          Reporter · message to the team
+        </div>
+        <h3 id="alert-title"></h3>
+        <p id="alert-body"></p>
+      </div>
+      <div class="panel result" id="result" hidden>
+        <b id="result-main"></b>
+        <span id="result-sub"></span>
+      </div>
+      <h2 style="font-size:16px;margin-top:4px">Timeline</h2>
+      <ol class="log" id="log" aria-live="polite"><li class="empty">Launch an attack to start.</li></ol>
+    </section>
+  </main>
+
+  <footer>
+    <p>A browser simulation of what Team SPARK is building at Schrödinger's Sprint.</p>
+    <div class="cta">
+      <a class="btn primary" id="repo" href="#" target="_blank" rel="noopener">Star the repo</a>
+      <span class="chip" style="background:var(--orange)">Calfus folks: vote Team SPARK</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+// Replace with your GitHub repo URL before you publish.
+const REPO_URL = 'https://github.com/calfus-hackathon-ep26-h2/Spark';
+
+const $ = (id) => document.getElementById(id);
+const repo = $('repo');
+if (REPO_URL.startsWith('http')) { repo.href = REPO_URL; } else { repo.setAttribute('aria-disabled', 'true'); repo.textContent = 'Repo link coming soon'; }
+
+const ICONS = {
+  watcher: '<path d="M4 16 C9 8 23 8 28 16 C23 24 9 24 4 16 Z"/><circle cx="16" cy="16" r="4"/>',
+  investigator: '<circle cx="14" cy="14" r="8"/><path d="M20 20 L27 27"/>',
+  responder: '<path d="M16 4 L26 8 V16 C26 22 21 26 16 28 C11 26 6 22 6 16 V8 Z"/><path d="M11.5 16 H20.5"/>',
+  reporter: '<path d="M5 7 H27 V21 H15 L9 26 V21 H5 Z"/><path d="M9.5 12 H22.5 M9.5 16 H18.5"/>',
+};
+const AGENTS = [
+  ['watcher', 'Watcher', 'Watching every message.'],
+  ['investigator', 'Investigator', 'Standing by.'],
+  ['responder', 'Responder', 'Standing by.'],
+  ['reporter', 'Reporter', 'Standing by.'],
+];
+const STATUS = { trusted: 'Trusted', review: 'Under review', incident: 'Incident', blocked: 'Blocked', quarantined: 'Quarantined', unknown: 'Unknown', warm: 'Warm' };
+
+// ---------- the fleet ----------
+let fleet = [];
+function freshFleet() {
+  fleet = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, temp: 3.2 + Math.random() * 3.6, shown: null, status: 'trusted', note: '', mode: 'normal', target: null, hot: false }));
+  fleet.extra = null;
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+function renderFleet() {
+  const box = $('fleet');
+  const list = fleet.extra ? fleet.concat([fleet.extra]) : fleet;
+  if (box.children.length !== list.length) {
+    box.textContent = '';
+    list.forEach((f) => {
+      const el = document.createElement('div');
+      el.className = 'tile';
+      el.innerHTML = '<span class="id"></span><span class="t"></span><span class="pill"></span><span class="note"></span>';
+      box.appendChild(el);
+    });
+  }
+  list.forEach((f, i) => {
+    const el = box.children[i];
+    el.classList.toggle('hot', !!f.hot);
+    el.classList.toggle('gone', f.mode === 'gone');
+    el.querySelector('.id').textContent = 'FRIDGE ' + pad(f.id);
+    el.querySelector('.t').textContent = f.temp === null ? '—' : (f.shown !== null ? f.shown : f.temp).toFixed(1) + '°C';
+    const p = el.querySelector('.pill');
+    p.className = 'pill s-' + f.status;
+    p.textContent = STATUS[f.status];
+    el.querySelector('.note').textContent = f.note;
+  });
+}
+function tickFleet() {
+  fleet.forEach((f) => {
+    if (f.mode === 'warming' && f.target !== null) {
+      f.temp = Math.min(f.target, f.temp + (f.rate || 1) * (0.85 + Math.random() * 0.3));
+    } else if (f.mode === 'normal' || f.mode === 'flood') {
+      f.temp = Math.max(2.6, Math.min(7.4, f.temp + (Math.random() - 0.5) * 0.3));
+    }
+  });
+  renderFleet();
+}
+
+// ---------- the message stream ----------
+const injected = [];
+function pushStream(src, val, bad) {
+  const ul = $('stream');
+  const li = document.createElement('li');
+  if (bad) li.className = 'bad';
+  const a = document.createElement('span'); a.className = 'src'; a.textContent = src;
+  const b = document.createElement('span'); b.textContent = val;
+  li.append(a, b);
+  ul.prepend(li);
+  while (ul.children.length > 7) ul.lastChild.remove();
+}
+function tickStream() {
+  if (injected.length) { const m = injected.shift(); pushStream(m[0], m[1], true); return; }
+  const f = fleet[Math.floor(Math.random() * 10)];
+  if (f.mode === 'quarantined') return;
+  pushStream('fridge-' + pad(f.id) + ' · ' + f.temp.toFixed(1) + '°C', 'signed ✓', false);
+}
+
+// ---------- agents, log, timer ----------
+function renderAgents() {
+  const ul = $('agents'); ul.textContent = '';
+  AGENTS.forEach(([key, name, idle]) => {
+    const li = document.createElement('li');
+    li.className = 'agent'; li.id = 'agent-' + key;
+    li.innerHTML = '<span class="ic"><svg viewBox="0 0 32 32" fill="none" stroke="#FFF8F1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[key] + '</svg></span>' +
+      '<div><div class="nm"><span class="dot"></span><span></span></div><div class="st"></div><div class="rules"></div></div>';
+    li.querySelector('.nm span:last-child').textContent = name;
+    li.querySelector('.st').textContent = idle;
+    ul.appendChild(li);
+  });
+}
+function agent(key, state, text, rules) {
+  const li = $('agent-' + key);
+  li.className = 'agent ' + state;
+  li.querySelector('.st').textContent = text;
+  const r = li.querySelector('.rules'); r.textContent = '';
+  (rules || []).forEach((x) => { const s = document.createElement('span'); s.textContent = x; r.appendChild(s); });
+}
+let t0 = 0, timerOn = false, timerEnd = 0;
+function elapsed() { return ((timerOn ? performance.now() : timerEnd) - t0) / 1000; }
+function tickTimer() { $('timer').textContent = (t0 ? elapsed() : 0).toFixed(1) + ' s'; requestAnimationFrame(tickTimer); }
+function stopTimer() { timerEnd = performance.now(); timerOn = false; return (timerEnd - t0) / 1000; }
+function log(who, text, isAttack) {
+  const ol = $('log');
+  const empty = ol.querySelector('.empty'); if (empty) empty.remove();
+  const li = document.createElement('li');
+  if (isAttack) li.className = 'attack-line';
+  const tm = document.createElement('time'); tm.textContent = '+' + elapsed().toFixed(1) + ' s';
+  const d = document.createElement('div');
+  const w = document.createElement('span'); w.className = 'who'; w.textContent = who + ': ';
+  d.append(w, document.createTextNode(text));
+  li.append(tm, d);
+  ol.appendChild(li);
+}
+function showAlert(title, body) { $('alert-title').textContent = title; $('alert-body').textContent = body; $('alert').hidden = false; }
+function showResult(main, sub) { $('result-main').textContent = main; $('result-sub').textContent = sub; $('result').hidden = false; }
+function cat(mood) { $('cat').setAttribute('data-mood', mood); }
+
+// ---------- running a scenario ----------
+let runId = 0, busy = false, launched = 0, wins = 0;
+function setBusy(b) { busy = b; document.querySelectorAll('[data-run]').forEach((x) => { x.disabled = b; }); }
+function wait(ms, my) { return new Promise((res, rej) => setTimeout(() => (my === runId ? res() : rej('reset')), ms)); }
+function resetAll() {
+  runId++; setBusy(false); timerOn = false; t0 = 0; injected.length = 0;
+  freshFleet(); renderFleet(); renderAgents(); cat('idle');
+  ['alert', 'approve', 'result'].forEach((id) => { $(id).hidden = true; });
+  $('log').innerHTML = '<li class="empty">Launch an attack to start.</li>';
+}
+async function start(kind) {
+  if (busy) return;
+  resetAll();
+  const my = runId;
+  setBusy(true); launched++; $('launched').textContent = launched;
+  t0 = performance.now(); timerOn = true;
+  if (window.matchMedia('(max-width: 900px)').matches) $('fleet-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try { await SCENARIOS[kind](my); } catch (e) { if (e !== 'reset') throw e; return; }
+  if (my === runId) setBusy(false);
+}
+function caught(my, extra) {
+  const s = stopTimer(); wins++;
+  cat('happy');
+  showResult('Caught in ' + s.toFixed(1) + ' s', extra || ('The cat ' + wins + ' · attackers 0'));
+}
+
+const SCENARIOS = {
+  async liar(my) {
+    const f7 = fleet[6];
+    cat('alert');
+    f7.mode = 'warming'; f7.target = 12.1; f7.rate = 1.9; f7.shown = 4.2; f7.hot = true; renderFleet();
+    log('Attack', 'fake-07 poses as Fridge 7: a flat 4.2°C. The real door is open.', true);
+    for (let i = 0; i < 6; i++) injected.push(['fridge-07 · 4.2°C · 10.0.0.42', 'unsigned ✗']);
+    agent('watcher', 'working', 'Something’s off with Fridge 7…');
+    await wait(800, my);
+    f7.status = 'review'; renderFleet();
+    agent('watcher', 'done', 'Unsigned, second address, flat reading.', ['bad signature', 'identity conflict', 'flatline']);
+    log('Watcher', 'Flagged Fridge 7.');
+    agent('investigator', 'working', 'Comparing both streams…');
+    await wait(2600, my);
+    f7.shown = null; f7.status = 'incident'; f7.note = 'Door open'; renderFleet();
+    agent('investigator', 'done', 'Spoofed, 96% sure. The real fridge is warming.');
+    log('Investigator', 'Verdict: spoofed.');
+    agent('responder', 'working', 'Blocking…');
+    await wait(800, my);
+    injected.length = 0; injected.push(['fake-07', 'disconnected']);
+    agent('responder', 'done', 'Blocked fake-07.');
+    log('Responder', 'Impostor blocked.');
+    agent('reporter', 'working', 'Writing it up…');
+    await wait(800, my);
+    agent('reporter', 'done', 'Team told.');
+    showAlert('[High] Fridge 7: fake sensor blocked', 'A fake device reported 4.2°C while the real fridge hit 12.1°C. Check the door and move the stock.');
+    log('Reporter', 'Alert sent.');
+    caught(my);
+  },
+
+  async stranger(my) {
+    cat('alert');
+    fleet.extra = { id: 99, temp: null, shown: null, status: 'unknown', note: 'Listening', mode: 'normal', hot: true };
+    renderFleet();
+    log('Attack', 'Unknown "Fridge 99" joins and listens to everything.', true);
+    injected.push(['fridge-99 · connected', 'not on the list ✗'], ['fridge-99 · subscribed to #', 'everything ✗']);
+    agent('watcher', 'working', 'A new device just joined…');
+    await wait(700, my);
+    agent('watcher', 'done', 'Not on the list. Reading every topic.', ['unknown device', 'forbidden topic']);
+    log('Watcher', 'Flagged Fridge 99.');
+    agent('investigator', 'working', 'Checking who this is…');
+    await wait(1800, my);
+    agent('investigator', 'done', 'Rogue device, 97% sure.');
+    log('Investigator', 'Verdict: rogue.');
+    agent('responder', 'working', 'Cutting it off…');
+    await wait(700, my);
+    fleet.extra.status = 'blocked'; fleet.extra.note = 'Disconnected'; fleet.extra.hot = false; renderFleet();
+    injected.length = 0; injected.push(['fridge-99', 'disconnected']);
+    agent('responder', 'done', 'Blocked fridge-99.');
+    log('Responder', 'Stranger blocked.');
+    agent('reporter', 'working', 'Writing it up…');
+    await wait(800, my);
+    agent('reporter', 'done', 'Team told.');
+    showAlert('[High] Unknown device blocked', '"Fridge 99" isn’t on the approved list and tried to read every message. Blocked automatically. Nothing else to do.');
+    log('Reporter', 'Alert sent.');
+    caught(my);
+    setTimeout(() => { if (my === runId && fleet.extra) { fleet.extra.mode = 'gone'; renderFleet(); } }, 2500);
+  },
+
+  async insider(my) {
+    const f3 = fleet[2], f5 = fleet[4];
+    cat('alert');
+    f3.mode = 'flood'; f3.hot = true; f3.note = '200 msg/s'; f5.note = 'Getting orders'; renderFleet();
+    log('Attack', 'Fridge 3 is hacked and floods Fridge 5 with orders.', true);
+    for (let i = 0; i < 6; i++) injected.push(['fridge-03 → fridge-05 · command', 'signed ✓ ?']);
+    agent('watcher', 'working', 'Fridge 3 is suddenly very chatty…');
+    await wait(700, my);
+    f3.status = 'review'; renderFleet();
+    agent('watcher', 'done', '200 msg/s, ordering Fridge 5 around.', ['rate spike', 'forbidden topic']);
+    log('Watcher', 'Flagged Fridge 3.');
+    agent('investigator', 'working', 'Impostor or the real Fridge 3?');
+    await wait(2200, my);
+    agent('investigator', 'done', 'Compromised, 82% sure. A trusted device, taken over.');
+    log('Investigator', 'Verdict: compromised.');
+    agent('responder', 'wait', 'It’s trusted, so a human decides.');
+    log('Responder', 'Asked for approval.');
+    const s = stopTimer();
+    showResult('Caught in ' + s.toFixed(1) + ' s', 'Your call.');
+    $('approve').hidden = false;
+    cat('idle');
+    const choice = await new Promise((res) => {
+      const done = (v) => { $('approve-yes').onclick = $('approve-no').onclick = null; clearTimeout(to); res(v); };
+      $('approve-yes').onclick = () => done('yes');
+      $('approve-no').onclick = () => done('no');
+      const to = setTimeout(() => done('timeout'), 120000);
+      $('approve-yes').focus();
+    });
+    if (my !== runId) return;
+    $('approve').hidden = true;
+    agent('reporter', 'working', 'Writing it up…');
+    if (choice === 'yes') {
+      f3.mode = 'quarantined'; f3.status = 'quarantined'; f3.note = 'Offline'; f3.hot = false; f5.note = ''; renderFleet();
+      injected.length = 0; injected.push(['fridge-03', 'quarantined']);
+      agent('responder', 'done', 'Approved. Fridge 3 quarantined.');
+      log('You', 'Approved.');
+      await wait(800, my);
+      agent('reporter', 'done', 'Team told.');
+      showAlert('[High] Fridge 3 quarantined', 'Fridge 3 was hacked and ordering Fridge 5 around. Quarantined with your OK. Check it before bringing it back.');
+    } else {
+      f3.hot = false; renderFleet();
+      agent('responder', 'done', choice === 'no' ? 'Rejected. Fridge 3 stays under review.' : 'No answer. Fridge 3 stays under review.');
+      log(choice === 'no' ? 'You' : 'Responder', choice === 'no' ? 'Rejected.' : 'No answer, no action.');
+      await wait(800, my);
+      agent('reporter', 'done', 'Team told.');
+      showAlert('[Medium] Fridge 3 under review', 'Fridge 3 looks hacked but was kept online. Keep an eye on it.');
+    }
+    log('Reporter', 'Alert sent.');
+    wins++; cat('happy');
+    $('result-sub').textContent = 'The cat ' + wins + ' · attackers 0';
+  },
+
+  async door(my) {
+    const f2 = fleet[1];
+    f2.mode = 'warming'; f2.target = 9.4; f2.rate = 1.4; f2.hot = true; f2.note = 'Door open'; renderFleet();
+    log('No attack', 'Fridge 2’s door is left open.', true);
+    agent('watcher', 'working', 'Watching Fridge 2 warm up…');
+    await wait(3200, my);
+    f2.status = 'warm'; renderFleet();
+    agent('watcher', 'done', 'Above 8°C. Worth a look.', ['out of range']);
+    log('Watcher', 'Flagged Fridge 2.');
+    agent('investigator', 'working', 'Attack, or just warm?');
+    await wait(1800, my);
+    agent('investigator', 'done', 'False alarm. Signed, normal, just warm.');
+    log('Investigator', 'Verdict: false alarm.');
+    agent('responder', 'done', 'Nothing to block.');
+    log('Responder', 'No action.');
+    agent('reporter', 'working', 'Writing it up…');
+    await wait(700, my);
+    agent('reporter', 'done', 'Temperature alert sent.');
+    showAlert('[Medium] Fridge 2 is warm, not hacked', 'The door looks open and it’s above 8°C. Close it and check the stock.');
+    log('Reporter', 'Alert sent.');
+    const s = stopTimer(); f2.hot = false; renderFleet();
+    cat('happy');
+    showResult('Sorted in ' + s.toFixed(1) + ' s', 'No attack, no block.');
+  },
+};
+
+document.querySelectorAll('[data-run]').forEach((b) => b.addEventListener('click', () => start(b.dataset.run)));
+$('reset').addEventListener('click', resetAll);
+
+freshFleet(); renderFleet(); renderAgents();
+for (let i = 0; i < 5; i++) tickStream();
+setInterval(tickFleet, 1000);
+setInterval(tickStream, 700);
+requestAnimationFrame(tickTimer);
+</script>
+</body>
+</html>
